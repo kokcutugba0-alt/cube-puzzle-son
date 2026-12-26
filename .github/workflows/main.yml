@@ -26,10 +26,12 @@ jobs:
       - name: Dosya Yapisini Duzenle ve Derle
         run: |
           rm -f *"("* 2>/dev/null || true
-          mkdir -p src/components src/utils src/services src/types src/constants assets/images
+          mkdir -p src/components src/utils src/services src/types src/constants assets/images public/sounds public/videos
           cp -r public/* . 2>/dev/null || true
           cp -r public/assets/* assets/ 2>/dev/null || true
           cp -r public/assets/* assets/images/ 2>/dev/null || true
+          find public -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.webp" \) -exec cp -n {} assets/ \; 2>/dev/null || true
+          find public -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.webp" \) -exec cp -n {} assets/images/ \; 2>/dev/null || true
           cp *.tsx src/ 2>/dev/null || true
           cp *.tsx src/components/ 2>/dev/null || true
           for f in *.ts; do
@@ -42,6 +44,40 @@ jobs:
             fi
           done
           cp *.css src/ 2>/dev/null || true
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const imgs = [];
+            function walk(d) {
+              if (!fs.existsSync(d)) return;
+              for (const f of fs.readdirSync(d)) {
+                const p = path.join(d, f);
+                if (fs.statSync(p).isDirectory()) walk(p);
+                else if (/\.(png|jpg|jpeg|webp)$/i.test(f) && !/icon|favicon|wood/i.test(f)) imgs.push(p);
+              }
+            }
+            walk("public");
+            const cosmicBg = imgs.find(x => /cosmic|space|star|galaxy|nebula|menu|bg/i.test(x)) || imgs[0] || "icon.png";
+            function scan(dir) {
+              if (!fs.existsSync(dir)) return;
+              for (const f of fs.readdirSync(dir)) {
+                const p = path.join(dir, f);
+                if (fs.statSync(p).isDirectory()) scan(p);
+                else if (/\.(tsx|ts|jsx|js)$/.test(p)) {
+                  const content = fs.readFileSync(p, "utf8");
+                  const matches = content.matchAll(/["'\''](\.\.?\/[^"'\'']+\.(?:png|jpg|jpeg|webp|gif|svg|mp3|wav|ogg|mp4))["'\'']/gi);
+                  for (const m of matches) {
+                    const resolved = path.resolve(path.dirname(p), m[1]);
+                    if (!fs.existsSync(resolved) && cosmicBg && fs.existsSync(cosmicBg)) {
+                      fs.mkdirSync(path.dirname(resolved), { recursive: true });
+                      fs.copyFileSync(cosmicBg, resolved);
+                    }
+                  }
+                }
+              }
+            }
+            scan("src");
+          '
           npm install
           npm run build
           mkdir -p dist/assets dist/sounds dist/videos
