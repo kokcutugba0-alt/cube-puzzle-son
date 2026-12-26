@@ -1,0 +1,19 @@
+GÜNCEL KAYIT NOKTASI (LATEST CHECKPOINT)
+Tarih: 2026-12-18
+
+Bu klasör (backup_checkpoint/latest/) oyunun tüm kaynak kodlarının ve yapılandırma dosyalarının eksiksiz, derlenmiş ve doğrulanmış yedeğidir.
+
+Korunan özellikler:
+1. Orijinal 15 Aralık oynanış ve animasyonlar (eğimli SVG kombo yazıları, tam karakterli ve VIDEO3 tahta süpürme animasyonları, patlama efektleri, tema geçiş sırası).
+2. Ana menü: Mavi kitap butonu ve mor OYNA butonu.
+3. Ayarlar penceresi: Duraklat ekranıyla uyumlu 3D mavi kart tasarımı, "Oyun Modları", "Tema Seçimi", "Tahta Süpürme Ön İzlemesi" ve "Rekoru Sıfırla" kaldırıldı; titreşim alt yazısı "Büyük patlamada titreşim." yapıldı; aksiyon butonları turuncu-altın gradyan ve "KAYDET VE KAPAT" butonu 3D yeşil yapıldı.
+4. Büyük patlama titreşimi (3x8 ve üzeri patlamada sessiz modda da çalışır).
+5. Önbellek temizleme ve service worker otomatik kaldırma (no-store header + sw.js unregister).
+
+İçerik:
+- src/ (tüm kaynak kodlar ve yerel görseller)
+- index.html, package.json, tsconfig.json, vite.config.ts, metadata.json
+- public/sw.js, public/manifest.json
+- SHA256SUMS.txt (59 dosyanın bütünlük özeti)
+
+Bundan sonraki tüm geliştirmeler bu kayıt noktası esas alınarak ve yalnızca kullanıcının açık isteğiyle yapılacaktır.
