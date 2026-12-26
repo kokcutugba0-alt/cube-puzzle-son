@@ -1,0 +1,75 @@
+name: Samsung Magaza APK Uret
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodlari Cek
+        uses: actions/checkout@v4
+
+      - name: Node.js Kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Java 21 Kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Dosya Yapisini Duzenle ve Derle
+        run: |
+          rm -f *"("* 2>/dev/null || true
+          mkdir -p src/components src/utils src/services src/types src/constants assets/images
+          cp -r public/* . 2>/dev/null || true
+          cp -r public/assets/* assets/ 2>/dev/null || true
+          cp -r public/assets/* assets/images/ 2>/dev/null || true
+          cp *.tsx src/ 2>/dev/null || true
+          cp *.tsx src/components/ 2>/dev/null || true
+          for f in *.ts; do
+            if [ "$f" != "vite.config.ts" ]; then
+              cp "$f" src/ 2>/dev/null || true
+              cp "$f" src/utils/ 2>/dev/null || true
+              cp "$f" src/services/ 2>/dev/null || true
+              cp "$f" src/types/ 2>/dev/null || true
+              cp "$f" src/constants/ 2>/dev/null || true
+            fi
+          done
+          cp *.css src/ 2>/dev/null || true
+          npm install
+          npm run build
+          mkdir -p dist/assets dist/sounds dist/videos
+          cp -r public/* dist/ 2>/dev/null || true
+          cp -r assets/* dist/assets/ 2>/dev/null || true
+
+      - name: Android Projesine Cevir ve Performans Ayarla
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
+          npx cap init "Cube Puzzle" "com.cubepuzzle.game" --web-dir=dist
+          npx cap add android
+          sed -i 's/<application/<application android:hardwareAccelerated="true"/g' android/app/src/main/AndroidManifest.xml
+          mkdir -p assets
+          cp icon.png assets/icon.png 2>/dev/null || true
+          npx capacitor-assets generate --android || true
+          npx cap sync android
+
+      - name: Imzali Release APK Olustur
+        run: |
+          keytool -genkey -v -keystore release.keystore -alias cubekey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=CubePuzzle, OU=Dev, O=Game, L=Istanbul, S=Istanbul, C=TR"
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks ../release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out app-release-signed.apk app-aligned.apk
+
+      - name: Imzali APK Dosyasini Indirmeye Hazirla
+        uses: actions/upload-artifact@v4
+        with:
+          name: samsung-store-apk
+          path: android/app-release-signed.apk
